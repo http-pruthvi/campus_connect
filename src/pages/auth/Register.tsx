@@ -28,7 +28,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuroraBackground } from "@/components/ui/AuroraBackground";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
-import type { UserRole } from "@/types";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const DEPARTMENTS = [
@@ -42,13 +41,6 @@ const DEPARTMENTS = [
   "Arts & Humanities",
   "Science",
   "Other",
-];
-
-const ROLES: { value: UserRole; label: string; description: string }[] = [
-  { value: "student", label: "Student", description: "Access courses, events, fees & queries" },
-  { value: "teacher", label: "Teacher", description: "Manage courses, answer Q&A & mentor students" },
-  { value: "hod", label: "Head of Department", description: "Department-level management & approvals" },
-  { value: "admin", label: "Administrator", description: "Full platform access & user management" },
 ];
 
 // ─── Zod Schemas (per step) ───────────────────────────────────────────────────
@@ -69,7 +61,6 @@ const step1Schema = z
   });
 
 const step2Schema = z.object({
-  role: z.enum(["admin", "hod", "teacher", "student"] as const),
   department: z.string().min(1, "Please select a department"),
   rollNo: z.string().optional(),
   year: z.string().optional(),
@@ -100,14 +91,11 @@ const Register: React.FC = () => {
   const {
     register: reg2,
     handleSubmit: handleStep2,
-    control: control2,
     formState: { errors: err2 },
   } = useForm<Step2Values>({
     resolver: zodResolver(step2Schema),
-    defaultValues: { role: "student" },
   });
 
-  const selectedRole = useWatch({ control: control2, name: "role" });
   const password = useWatch({ control: control1, name: "password" }) ?? "";
 
   // ── Password strength ──
@@ -148,7 +136,7 @@ const Register: React.FC = () => {
         uid: user.uid,
         name: step1Data.name,
         email: step1Data.email,
-        role: data.role,
+        role: "student",
         department: data.department,
         course: data.course || "",
         year: data.year ? parseInt(data.year) : null,
@@ -389,44 +377,9 @@ const Register: React.FC = () => {
                   className="space-y-4"
                   noValidate
                 >
-                  {/* Role selection */}
-                  <div className="space-y-2">
-                    <Label className="text-slate-300 text-sm font-medium">I am a... *</Label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {ROLES.map((r) => (
-                        <label
-                          key={r.value}
-                          className={`relative flex cursor-pointer flex-col rounded-xl border p-3 transition-all duration-300 ${
-                            selectedRole === r.value
-                              ? "border-blue-400 bg-blue-400/10 shadow-[inset_0_0_15px_rgba(59,130,246,0.15)]"
-                              : "border-white/10 hover:border-white/20 hover:bg-white/5 bg-black/20"
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            value={r.value}
-                            {...reg2("role")}
-                            className="sr-only"
-                          />
-                          <span className="text-sm font-semibold text-white">{r.label}</span>
-                          <span className="text-[10px] text-slate-400 leading-tight mt-1">
-                            {r.description}
-                          </span>
-                          {selectedRole === r.value && (
-                            <motion.div
-                              layoutId="role-check"
-                              className="absolute top-2 right-2 h-4 w-4 rounded-full bg-blue-500 flex items-center justify-center shadow-[0_0_8px_rgba(59,130,246,0.6)]"
-                            >
-                              <Check className="h-2.5 w-2.5 text-white" />
-                            </motion.div>
-                          )}
-                        </label>
-                      ))}
-                    </div>
-                    {err2.role && (
-                      <p className="text-xs text-red-400">{err2.role.message}</p>
-                    )}
-                  </div>
+                  <p className="text-xs text-slate-400">
+                    New accounts start as students. An administrator can grant staff roles.
+                  </p>
 
                   {/* Department */}
                   <div className="space-y-1.5">
@@ -452,7 +405,7 @@ const Register: React.FC = () => {
 
                   {/* Student-specific fields */}
                   <AnimatePresence>
-                    {selectedRole === "student" && (
+                    {(
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}

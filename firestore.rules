@@ -36,10 +36,11 @@ service cloud.firestore {
     match /users/{userId} {
       // Anyone signed in can read any user profile (for directory, etc.)
       allow read: if isSignedIn();
-      // Users can create their own profile on registration
-      allow create: if isOwner(userId);
-      // Users can update their own profile; admins can update anyone
-      allow update: if isOwner(userId) || isAdmin();
+      // Self-registration can only create a student. Staff roles are granted by an admin.
+      allow create: if isOwner(userId) && request.resource.data.role == 'student';
+      // Users can update their own profile but not their role; admins can update anyone
+      allow update: if isAdmin() || (isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']));
       // Only admins can delete user profiles
       allow delete: if isAdmin();
 
